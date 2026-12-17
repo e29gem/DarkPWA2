@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04060c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ตารางคะแนนปาเป้า Dart PWA2</title>
+<meta name="claude:search" content="ตารางบันทึกคะแนนกีฬาปาเป้า (darts) แบบเสมือนจริง กดคะแนนจากเป้าบนหน้าจอ รองรับเกม 301 501 701 901 และ Cricket ผู้เล่น 1 ถึง 20 คน มี Double-in Double-out และปุ่มย้อนกลับ ธีมฟิวเจอริสติกสีเข้มนีออนฟ้าและม่วงชมพู">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#04060c;--panel:rgba(9,14,28,.6);--fg:#e8f4ff;--mut:#8196b6;--line:rgba(0,229,255,.24);
+ --acc:#00e5ff;--acc2:#ff3df2;--acc3:#ffe14d;--accfg:#001318;--hl:rgba(0,229,255,.13);--bad:#ff6b88;--ok:#00e09a;
+ --fd:"Orbitron","Noto Sans Thai","Sarabun",system-ui,sans-serif;
+ --fb:system-ui,-apple-system,"Noto Sans Thai","Sarabun",sans-serif;
+ color-scheme:dark;box-sizing:border-box;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.m0{--c:#ff6b88}.m1{--c:#00e5ff}.m2{--c:#ff3df2}.m3{--c:#ffe14d}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--fb);padding:10px}
+
+/* ---------- Futuristic background ---------- */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+ background:
+  radial-gradient(900px 520px at 85% -10%,rgba(255,61,242,.16),transparent 62%),
+  radial-gradient(800px 560px at -5% 105%,rgba(0,229,255,.16),transparent 62%),
+  linear-gradient(180deg,#04060c,#070b17)}
+.bg::before{content:"";position:absolute;inset:0;
+ background-image:linear-gradient(rgba(0,229,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.07) 1px,transparent 1px);
+ background-size:44px 44px;
+ -webkit-mask-image:radial-gradient(ellipse at center,#000 25%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 25%,transparent 75%)}
+.bgtext{position:absolute;inset:0;display:grid;place-items:center;text-align:center;user-select:none;-webkit-user-select:none}
+.bgtext span{display:block;max-width:94%;font-family:var(--fd);font-weight:900;font-size:min(26vw,24vh);line-height:.92;letter-spacing:.02em;
+ color:rgba(0,229,255,.05);-webkit-text-stroke:2px rgba(0,229,255,.32);text-shadow:0 0 46px rgba(0,229,255,.14),0 0 90px rgba(255,61,242,.08);
+ transform:rotate(-8deg)}
+
+/* ---------- Layout ---------- */
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto}
+h1{display:flex;align-items:center;gap:10px;font-size:20px;line-height:1.2;margin:2px 0 12px;font-weight:700;letter-spacing:.02em}
+h1 svg{width:30px;height:30px;flex:none}
+h1 span{background:linear-gradient(90deg,#fff,var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 small{margin-left:auto;font:700 11px var(--fd);letter-spacing:.18em;color:var(--acc);border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:rgba(0,229,255,.07);white-space:nowrap}
+.card{position:relative;background:var(--panel);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ border:1px solid var(--line);border-radius:16px;padding:14px;
+ box-shadow:0 10px 40px rgba(0,0,0,.45),0 0 30px rgba(0,229,255,.06),inset 0 0 0 1px rgba(255,255,255,.02)}
+.card::before{content:"";position:absolute;left:16px;right:16px;top:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--acc),var(--acc2),transparent);opacity:.75}
+#setup{max-width:680px;margin:0 auto}
+#setup .card{margin-bottom:12px}
+.gl{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.hide{display:none!important}
+
+/* ---------- Controls ---------- */
+button{font:inherit;font-weight:600;color:var(--fg);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;
+ padding:10px 16px;min-height:48px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .15s,background .15s}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.on,button.pri{background:linear-gradient(135deg,#00e5ff,#2b7bff);color:var(--accfg);border-color:transparent;box-shadow:0 0 18px rgba(0,229,255,.45)}
+button.pri.pulse{animation:pulse 1.2s ease-in-out infinite}
+button:disabled{opacity:.38;cursor:default;box-shadow:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{font-weight:700;margin:14px 0 6px;color:var(--acc);font-size:14px;letter-spacing:.04em}
+.lab:first-child{margin-top:0}
+input[type=text]{font:inherit;width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.38);color:var(--fg)}
+input[type=text]::placeholder{color:#5d7090}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.cnt{font:800 26px var(--fd);min-width:52px;text-align:center;color:var(--acc);text-shadow:0 0 14px rgba(0,229,255,.6)}
+.rules{color:var(--mut);font-size:14px}
+
+/* ---------- Current player ---------- */
+.cur{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cur b{font-size:20px;word-break:break-word}
+.big{font:900 44px/1 var(--fd);color:var(--acc);text-shadow:0 0 18px rgba(0,229,255,.65);font-variant-numeric:tabular-nums;text-align:right}
+.darts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 2px}
+.dt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border:2px dashed rgba(129,150,182,.35);border-radius:12px;color:var(--mut);line-height:1.15}
+.dt b{font:800 20px var(--fd)}
+.dt small{font-size:12px;opacity:.85}
+.dt.nx{border-color:var(--acc);box-shadow:0 0 14px rgba(0,229,255,.28)}
+.dt.f{border-style:solid;border-color:var(--c);color:var(--c);background:rgba(255,255,255,.04);box-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent)}
+.msg{color:var(--bad);font-weight:700;margin-top:8px}
+.msg:empty{display:none}
+
+/* ---------- Board ---------- */
+.peek{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.4);color:var(--mut);font-size:15px;line-height:1.3}
+.peek .pk{font:800 20px var(--fd);min-width:66px;text-align:center;padding:3px 10px;border-radius:9px;color:#001318;background:var(--c);box-shadow:0 0 16px var(--c);flex:none}
+.peek.press{border-color:var(--c);color:var(--fg);box-shadow:0 0 16px color-mix(in srgb,var(--c) 45%,transparent)}
+.peek.done{border-color:var(--c);color:var(--fg)}
+.peek.warn{border-color:var(--bad);color:var(--bad);font-weight:700;animation:shk .32s}
+.peek .bad{color:var(--bad);font-weight:700}
+#bd{display:block;width:100%;max-width:640px;margin:8px auto 0;
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+ filter:drop-shadow(0 0 16px rgba(0,229,255,.22))}
+#bd path,#bd circle[data-n]{stroke:rgba(140,190,255,.38);stroke-width:.6;cursor:pointer}
+#bd text{font-family:var(--fd);fill:#dff3ff;font-size:15px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+@media(hover:hover){#bd [data-n]:hover{stroke:#fff;stroke-width:1.2}}
+#bd .pr,#bd .fl{fill:var(--c);fill-rule:evenodd}
+#bd .pr{fill-opacity:.72;stroke:#fff;stroke-width:1.6}
+#bd .fl{stroke:none;animation:fl .6s ease-out forwards}
+#bd .mk0{fill:none;stroke:var(--c);stroke-width:6;stroke-opacity:.32;fill-rule:evenodd}
+#bd .mkp{fill:none;stroke:var(--c);stroke-width:2.2;fill-rule:evenodd}
+#bd .bdg{fill:rgba(0,0,0,.82);stroke:var(--c);stroke-width:1.8}
+#bd .bdt{fill:var(--c);font-size:12px}
+#bd .rp{fill:none;stroke:#fff;stroke-width:2.2;transform-box:fill-box;transform-origin:50% 50%;animation:rp .6s ease-out forwards}
+.lg{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:8px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;box-shadow:0 0 8px var(--c)}
+.ctl{margin-top:10px;flex-wrap:nowrap}
+.ctl button{white-space:nowrap}
+
+/* ---------- Scoreboard ---------- */
+.tw{overflow:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;text-align:center;border-bottom:1px solid rgba(0,229,255,.12);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:13px}
+td:first-child,th:first-child{text-align:left;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+tr.c td{background:var(--hl);font-weight:700}
+tr.c td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.rem{font:800 20px var(--fd)}
+.mk{font-size:18px;letter-spacing:1px;color:var(--acc)}
+.win{background:linear-gradient(120deg,#00e5ff,#ff3df2);color:#001318;text-align:center;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 0 34px rgba(0,229,255,.4)}
+.win b{font-size:22px;display:block}
+.win button{margin:10px 4px 0}
+
+/* ---------- Responsive ---------- */
+@media(min-width:700px) and (orientation:landscape){
+ .wrap{max-width:1240px}
+ #game .gl{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"b i" "b s" "b x";align-items:start}
+ .cb{grid-area:b}.ci{grid-area:i}.cs{grid-area:s}.cx{grid-area:x}
+ #bd{width:min(100%,calc(100vh - 210px));width:min(100%,calc(100dvh - 210px))}
+ .cs{max-height:max(200px,calc(100dvh - 350px))}
+}
+@media(max-height:500px) and (orientation:landscape){#bd{width:100%}}
+@media(max-width:420px){
+ body{padding:8px}
+ .card{padding:12px}
+ .cb{padding:10px}
+ .big{font-size:38px}
+ h1{font-size:18px}
+ h1 small{font-size:10px;padding:3px 8px}
+ .ctl button{padding:10px 12px}
+}
+@media(min-width:700px){h1{font-size:24px}button{min-height:52px}}
+
+@keyframes fl{from{fill-opacity:.95}to{fill-opacity:0}}
+@keyframes rp{from{transform:scale(.4);opacity:1}to{transform:scale(2.8);opacity:0}}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 14px rgba(0,229,255,.4)}50%{box-shadow:0 0 28px rgba(0,229,255,.9)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="bgtext"><span>Dart PWA2</span></div></div>
+<div class="wrap">
+<h1>
+ <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#00e5ff" stroke-width="2"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#ff3df2" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="#ffe14d"/></svg>
+ <span>ตารางคะแนนปาเป้า</span><small>DART PWA2</small>
+</h1>
+
+<div id="setup">
+ <div class="card">
+  <div class="lab">เกม</div>
+  <div class="row" id="modes"></div>
+  <div class="lab">จำนวนผู้เล่น (1–20 คน)</div>
+  <div class="row"><button id="mn" aria-label="ลดผู้เล่น">−</button><span class="cnt" id="cn">2</span><button id="mp" aria-label="เพิ่มผู้เล่น">+</button></div>
+  <div id="opts">
+   <div class="lab">กติกา</div>
+   <div class="row"><button id="od">Double-out</button><button id="oi">Double-in</button></div>
+  </div>
+  <div class="lab">ชื่อผู้เล่น</div>
+  <div class="names" id="names"></div>
+  <p class="row" style="margin-top:14px"><button class="pri" id="go" style="width:100%;min-height:56px;font-size:18px">เริ่มเกม</button></p>
+ </div>
+ <div class="card rules">
+  <b>กติกาย่อ:</b> 301/501/701/901 ลดคะแนนจากแต้มเริ่มต้นให้ถึง 0 พอดี ถ้าแต้มเกินหรือเหลือ 1 (เมื่อเปิด Double-out) ถือว่า Bust แต้มรอบนั้นไม่นับ ·
+  Double-out: ลูกสุดท้ายต้องเข้าช่อง Double หรือ Bull ใน (50) · Double-in: ต้องเริ่มด้วย Double ก่อนแต้มจึงเริ่มนับ ·
+  Cricket: ปิดเลข 20–15 และ Bull ให้ครบ (ครบ 3 ขีด) ลูกที่เกินจะได้แต้มถ้ายังมีคนไม่ปิดเลขนั้น คนปิดครบและแต้มไม่น้อยกว่าทุกคนชนะ · แต่ละรอบปาคนละ 3 ดอก
+ </div>
+</div>
+
+<div id="game" class="hide">
+ <div id="winb"></div>
+ <div class="gl">
+  <div class="card ci">
+   <div class="cur"><div><div style="color:var(--mut);font-size:14px" id="ginfo"></div><b id="cname"></b></div><div class="big" id="cbig"></div></div>
+   <div class="darts" id="darts"></div>
+   <div class="msg" id="msg"></div>
+  </div>
+  <div class="card cb">
+   <div class="peek" id="peek" aria-live="polite"></div>
+   <svg id="bd" viewBox="-208 -208 416 416" role="img" aria-label="เป้าปาเสมือน แตะค้างเพื่อดูช่อง ปล่อยนิ้วเพื่อบันทึกคะแนน"></svg>
+   <div class="lg"><span><i class="m1"></i>Single</span><span><i class="m2"></i>Double (x2)</span><span><i class="m3"></i>Triple (x3)</span></div>
+   <div class="row ctl">
+    <button id="bu">↩ ย้อนกลับ</button><button id="bm">พลาด (0)</button><button class="pri" id="bn" style="flex:1">ผู้เล่นถัดไป</button>
+   </div>
+  </div>
+  <div class="card tw cs" id="sb"></div>
+  <div class="row cx"><button id="bx">กลับไปตั้งค่า</button></div>
+ </div>
+</div>
+</div>
+
+<script>
+const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+const CR=[20,19,18,17,16,15,25];
+const $=id=>document.getElementById(id);
+let S=null,hist=[],sure=false,pid=null,cur=null,pkT=0;
+const T={mode:'501',n:2,names:[],dout:true,din:false};
+/* โซนของเป้า [รัศมีใน, รัศมีนอก, ตัวคูณ] — วงแหวน Double/Triple ถูกขยายให้กดง่ายบนจอสัมผัส */
+const RZ={si:[38,90,1],tr:[90,118,3],so:[118,146,1],db:[146,174,2]};
+const GEO={};
+const BULL25=38,BULL50=18;
+
+function pt(r,a){a=a*Math.PI/180;return[(r*Math.sin(a)).toFixed(2),(-r*Math.cos(a)).toFixed(2)]}
+function sector(r1,r2,a1,a2){return`M${pt(r2,a1)}A${r2} ${r2} 0 0 1 ${pt(r2,a2)}L${pt(r1,a2)}A${r1} ${r1} 0 0 0 ${pt(r1,a1)}Z`}
+function ringPath(r1,r2){return`M${-r2} 0A${r2} ${r2} 0 1 0 ${r2} 0A${r2} ${r2} 0 1 0 ${-r2} 0ZM${-r1} 0A${r1} ${r1} 0 1 0 ${r1} 0A${r1} ${r1} 0 1 0 ${-r1} 0Z`}
+const gkey=d=>d.z[0]==='b'?d.z:d.n+d.z;
+function shape(k,cls){const G=GEO[k];return G.d?`<path d="${G.d}" class="${cls}"/>`:`<circle r="${G.r}" class="${cls}"/>`}
+
+function drawBoard(){
+ let h='<circle r="202" fill="#05080f" stroke="rgba(0,229,255,.6)" stroke-width="1.4"/>';
+ ORDER.forEach((n,i)=>{
+  const c=i*18,a1=c-9,a2=c+9,e=i%2===0;
+  const single=e?'#0d1428':'#1d2c4e',ring=e?'#ff2d62':'#00d98f';
+  Object.keys(RZ).forEach(z=>{
+   const[r1,r2,m]=RZ[z],d=sector(r1,r2,a1,a2),f=(z==='si'||z==='so')?single:ring;
+   const[cx,cy]=pt((r1+r2)/2,c);
+   GEO[n+z]={d,cx:+cx,cy:+cy,m};
+   h+=`<path d="${d}" fill="${f}" data-n="${n}" data-m="${m}" data-z="${z}"/>`;
+  });
+  const[x,y]=pt(188,c);
+  h+=`<text x="${x}" y="${y}">${n}</text>`;
+ });
+ h+=`<circle r="${BULL25}" fill="#00d98f" data-n="25" data-m="1" data-z="b25"/><circle r="${BULL50}" fill="#ff2d62" data-n="25" data-m="2" data-z="b50"/>`;
+ GEO.b25={d:ringPath(BULL50,BULL25),cx:0,cy:-28,m:1};
+ GEO.b50={r:BULL50,cx:0,cy:0,m:2};
+ h+='<g id="mk" pointer-events="none"></g><g id="fxp" pointer-events="none"></g>';
+ $('bd').innerHTML=h;
+}
+const lab=d=>d.n===0?'พลาด':d.n===25?(d.m===2?'Bull 50':'25'):['','S','D','T'][d.m]+d.n;
+
+/* ---------- setup ---------- */
+function setupUI(){
+ $('modes').innerHTML=['301','501','701','901','cricket'].map(m=>`<button data-m="${m}" class="${T.mode===m?'on':''}">${m==='cricket'?'Cricket':m}</button>`).join('');
+ $('cn').textContent=T.n;
+ $('opts').classList.toggle('hide',T.mode==='cricket');
+ $('od').className=T.dout?'on':'';$('oi').className=T.din?'on':'';
+ $('od').textContent='Double-out '+(T.dout?'✓':'');$('oi').textContent='Double-in '+(T.din?'✓':'');
+ let h='';
+ for(let i=0;i<T.n;i++)h+=`<input type="text" data-i="${i}" maxlength="20" placeholder="ผู้เล่น ${i+1}" aria-label="ชื่อผู้เล่น ${i+1}" value="${(T.names[i]||'').replace(/"/g,'&quot;')}">`;
+ $('names').innerHTML=h;
+}
+$('modes').onclick=e=>{const m=e.target.dataset.m;if(m){T.mode=m;setupUI()}};
+$('mn').onclick=()=>{if(T.n>1){T.n--;setupUI()}};
+$('mp').onclick=()=>{if(T.n<20){T.n++;setupUI()}};
+$('od').onclick=()=>{T.dout=!T.dout;setupUI()};
+$('oi').onclick=()=>{T.din=!T.din;setupUI()};
+$('names').oninput=e=>{T.names[e.target.dataset.i]=e.target.value};
+
+/* ---------- game ---------- */
+$('go').onclick=()=>{
+ const x=T.mode!=='cricket';
+ S={mode:T.mode,x,dout:T.dout,din:T.din,cur:0,turn:[],win:null,msg:'',
+  players:Array.from({length:T.n},(_,i)=>{const s=x?+T.mode:0;
+   return{nm:(T.names[i]||'').trim()||'ผู้เล่น '+(i+1),rem:s,tr:s,in:!(x&&T.din),d:0,last:0,marks:{15:0,16:0,17:0,18:0,19:0,20:0,25:0},pts:0}})};
+ hist=[];$('setup').classList.add('hide');$('game').classList.remove('hide');$('fxp').innerHTML='';peekIdle();render();
+};
+$('bx').onclick=()=>{
+ if(!sure){sure=true;$('bx').textContent='แตะอีกครั้งเพื่อยืนยัน (คะแนนจะหายไป)';return}
+ sure=false;$('bx').textContent='กลับไปตั้งค่า';$('game').classList.add('hide');$('setup').classList.remove('hide');
+};
+
+function blockedMsg(){
+ if(!S)return'x';
+ if(S.win!==null)return'เกมจบแล้ว';
+ if(S.turn.length>=3)return'ครบ 3 ดอกแล้ว กด “ผู้เล่นถัดไป”';
+ if(S.msg)return'Bust! กด “ผู้เล่นถัดไป” หรือ “ย้อนกลับ”';
+ return'';
+}
+function hit(n,m,z){
+ if(blockedMsg())return;
+ hist.push(JSON.stringify(S));
+ const p=S.players[S.cur];S.turn.push({n,m,z});
+ if(S.x){
+  let v=n*m;
+  if(!p.in){if(m===2)p.in=true;else v=0}
+  const r=p.rem-v;
+  if(r<0||(S.dout&&r===1)||(r===0&&S.dout&&m!==2)){S.msg='Bust! แต้มรอบนี้ไม่นับ';p.rem=p.tr}
+  else{p.rem=r;if(r===0)S.win=S.cur}
+ }else if(n>=15){
+  let k=m;
+  while(k--){if(p.marks[n]<3)p.marks[n]++;else if(S.players.some(q=>q.marks[n]<3))p.pts+=n}
+  const all=CR.every(c=>p.marks[c]>=3);
+  if(all&&S.players.every((q,i)=>i===S.cur||q.pts<=p.pts))S.win=S.cur;
+ }
+ render();
+}
+function next(){
+ if(S.win!==null)return;
+ hist.push(JSON.stringify(S));
+ const p=S.players[S.cur];
+ p.d+=S.turn.length;
+ if(S.x){p.last=p.tr-p.rem}
+ S.turn=[];S.msg='';S.cur=(S.cur+1)%S.players.length;
+ const q=S.players[S.cur];q.tr=q.rem;render();peekIdle();
+}
+function undo(){if(hist.length){S=JSON.parse(hist.pop());render();peekIdle()}}
+$('bm').onclick=()=>{
+ const b=blockedMsg();if(b){peekWarn(b);return}
+ hit(0,0,'miss');
+ setPeek('<span class="pk m0">MISS</span><span>บันทึก “พลาด” (0)</span>','done m0');
+};
+$('bn').onclick=next;
+$('bu').onclick=undo;
+
+/* ---------- แตะเป้า: แตะค้างเพื่อดูช่อง → เลื่อนปรับได้ → ปล่อยนิ้วเพื่อบันทึก ---------- */
+const bd=$('bd');
+const ZN={si:'Single',so:'Single',tr:'Triple',db:'Double'};
+const segOf=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.dataset&&el.dataset.z?el:null};
+const desc=el=>({n:+el.dataset.n,m:+el.dataset.m,z:el.dataset.z});
+const segName=d=>d.z==='b50'?'Bull (50)':d.z==='b25'?'Outer Bull (25)':ZN[d.z]+' '+d.n;
+const segPts=d=>S.x?(d.n*d.m)+' แต้ม':(d.n>=15?d.m+' ขีด':'ไม่นับ');
+function setPeek(html,cls){clearTimeout(pkT);const p=$('peek');p.className='peek '+(cls||'');p.innerHTML=html}
+function peekIdle(){setPeek('<span>แตะค้างที่เป้าเพื่อดูช่อง · เลื่อนนิ้วปรับได้ · ปล่อยนิ้วเพื่อบันทึก</span>','')}
+function peekWarn(t){setPeek('<span>'+t+'</span>','warn');pkT=setTimeout(peekIdle,2200)}
+function showPress(el){
+ const g=$('fxp');g.innerHTML='';
+ if(!el){peekIdle();return}
+ const d=desc(el);
+ g.innerHTML=shape(gkey(d),'pr m'+d.m);
+ setPeek(`<span class="pk m${d.m}">${lab(d)}</span><span>${segName(d)} · ${segPts(d)}</span>`,'press m'+d.m);
+}
+function toSvg(x,y){const p=bd.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(bd.getScreenCTM().inverse())}
+function fx(html,ms){const g=$('fxp');g.insertAdjacentHTML('beforeend',html);const n=g.lastElementChild;setTimeout(()=>n&&n.remove(),ms)}
+function peekDone(d,before){
+ const p=S.players[S.cur];let t;
+ if(S.msg)t=`<span class="pk m${d.m}">${lab(d)}</span><span class="bad">${S.msg}</span>`;
+ else if(S.x){const got=before-p.rem;
+  t=`<span class="pk m${d.m}">${lab(d)}</span><span>✓ ลด ${got} แต้ม${S.win!==null?' · ปิดเกม!':''}${got===0?' (ยังไม่นับ: ต้องเริ่มด้วย Double)':''}</span>`}
+ else t=`<span class="pk m${d.m}">${lab(d)}</span><span>✓ ${segName(d)} · ${segPts(d)}</span>`;
+ setPeek(t,(S.msg?'warn':'done m'+d.m));
+ pkT=setTimeout(peekIdle,2400);
+}
+bd.addEventListener('pointerdown',e=>{
+ if(!S||(e.pointerType==='mouse'&&e.button!==0))return;
+ e.preventDefault();
+ const b=blockedMsg();
+ if(b){peekWarn(b);return}
+ pid=e.pointerId;try{bd.setPointerCapture(pid)}catch(_){}
+ cur=segOf(e.clientX,e.clientY);showPress(cur);
+});
+bd.addEventListener('pointermove',e=>{
+ if(e.pointerId!==pid)return;
+ const s=segOf(e.clientX,e.clientY);
+ if(s!==cur){cur=s;showPress(s)}
+});
+bd.addEventListener('pointerup',e=>{
+ if(e.pointerId!==pid)return;
+ pid=null;const el=cur;cur=null;$('fxp').innerHTML='';
+ if(!el){peekIdle();return}
+ const d=desc(el),before=S.players[S.cur].rem,k=gkey(d),sp=toSvg(e.clientX,e.clientY);
+ hit(d.n,d.m,d.z);
+ fx(shape(k,'fl m'+d.m),700);
+ fx(`<circle cx="${sp.x.toFixed(1)}" cy="${sp.y.toFixed(1)}" r="10" class="rp"/>`,700);
+ peekDone(d,before);
+ if(navigator.vibrate)navigator.vibrate(S.msg?[30,40,30]:15);
+});
+bd.addEventListener('pointercancel',e=>{
+ if(e.pointerId!==pid)return;
+ pid=null;cur=null;$('fxp').innerHTML='';peekIdle();
+});
+
+function drawMarks(){
+ let mk='';const seen={};
+ S.turn.forEach((d,i)=>{
+  if(!d.n||!d.z||d.z==='miss')return;
+  const k=gkey(d),G=GEO[k];if(!G)return;
+  const c=seen[k]=(seen[k]||0)+1,off=(c-1)*13;
+  mk+=shape(k,'mk0 m'+d.m)+shape(k,'mkp m'+d.m);
+  mk+=`<circle cx="${G.cx+off}" cy="${G.cy}" r="9" class="bdg m${d.m}"/><text x="${G.cx+off}" y="${G.cy}" class="bdt m${d.m}">${i+1}</text>`;
+ });
+ $('mk').innerHTML=mk;
+}
+
+function render(){
+ const p=S.players[S.cur],done=S.turn.length>=3||!!S.msg;
+ $('ginfo').textContent=(S.x?S.mode+(S.dout?' · Double-out':'')+(S.din?' · Double-in':''):'Cricket')+' · ดอกที่ '+Math.min(S.turn.length+1,3)+'/3';
+ $('cname').textContent=p.nm;
+ $('cbig').textContent=S.x?p.rem:p.pts+' แต้ม';
+ $('darts').innerHTML=[0,1,2].map(i=>{
+  const d=S.turn[i];
+  if(!d)return`<div class="dt${i===S.turn.length&&!done&&S.win===null?' nx':''}"><b>–</b><small>ดอก ${i+1}</small></div>`;
+  const sub=d.n===0?'0':S.x?(d.n*d.m):(d.n>=15?'×'+d.m:'–');
+  return`<div class="dt f m${d.m}"><b>${lab(d)}</b><small>${sub}</small></div>`}).join('');
+ $('msg').textContent=S.msg||(S.x&&!p.in?'ต้องเริ่มด้วย Double ก่อน':'');
+ $('bn').disabled=S.win!==null;$('bn').className=done&&S.win===null?'pri pulse':'';
+ $('bn').style.flex='1';
+ $('bu').disabled=!hist.length;
+ drawMarks();
+ const w=S.win;
+ $('winb').innerHTML=w===null?'':`<div class="win"><b>🏆 ${S.players[w].nm} ชนะ!</b>${S.x?'ปิดเกมด้วยการปา '+(S.players[w].d+S.turn.length)+' ดอก':'ปิดครบทุกเลขด้วยแต้ม '+S.players[w].pts}<br><button class="pri" id="again" style="background:var(--card,#0b1224);color:var(--fg);box-shadow:none">เล่นใหม่ (ผู้เล่นเดิม)</button></div>`;
+ if(w!==null)$('again').onclick=()=>$('go').click();
+ let h;
+ if(S.x){
+  const start=+S.mode;
+  h='<table><tr><th>ผู้เล่น</th><th>คงเหลือ</th><th>เฉลี่ย/3ดอก</th><th>รอบล่าสุด</th><th>ดอก</th></tr>'+
+  S.players.map((q,i)=>{const d=q.d+(i===S.cur?S.turn.length:0),av=d?((start-q.rem)/d*3).toFixed(1):'–';
+   return`<tr class="${i===S.cur?'c':''}"><td>${q.nm}</td><td class="rem">${q.rem}</td><td>${av}</td><td>${q.last}</td><td>${d}</td></tr>`}).join('')+'</table>';
+ }else{
+  const sy=['·','/','✕','⊗'];
+  h='<table><tr><th>ผู้เล่น</th>'+CR.map(c=>`<th>${c===25?'B':c}</th>`).join('')+'<th>แต้ม</th></tr>'+
+  S.players.map((q,i)=>`<tr class="${i===S.cur?'c':''}"><td>${q.nm}</td>${CR.map(c=>`<td class="mk">${sy[Math.min(q.marks[c],3)]}</td>`).join('')}<td class="rem">${q.pts}</td></tr>`).join('')+'</table>';
+ }
+ $('sb').innerHTML=h;
+ const cr=$('sb').querySelector('tr.c');if(cr&&S.players.length>6)cr.scrollIntoView({block:'nearest'});
+}
+
+drawBoard();setupUI();peekIdle();
+</script>
+</body>
+</html>
